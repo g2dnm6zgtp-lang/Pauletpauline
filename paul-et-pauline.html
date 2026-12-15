@@ -1,7 +1,10 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found]){display:none!important}</style></head><body>
 <title>Paul & Pauline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Police chargée sans bloquer l'affichage : si le réseau du téléphone est lent, la page s'affiche quand même (police système en attendant). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap');
 
   :root {
     --bg: #FAF6F1;
@@ -1306,10 +1309,10 @@
 
 <div id="print-area"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.17.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.17.0/firebase-auth-compat.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.17.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.17.0/firebase-auth-compat.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1725,8 +1728,24 @@
     });
   }
 
+  // The Firebase scripts are loaded with `defer` so a slow phone network can
+  // never leave the screen blank: the page (and the login gate) paint first,
+  // and we simply wait here until the SDK has arrived (max ~40 s).
+  function waitForFirebaseSdk() {
+    return new Promise(function (resolve, reject) {
+      var waited = 0;
+      (function check() {
+        if (window.firebase && firebase.initializeApp && firebase.auth && firebase.firestore) return resolve();
+        waited += 100;
+        if (waited > 40000) return reject(new Error("firebase-sdk-timeout"));
+        setTimeout(check, 100);
+      })();
+    });
+  }
+
   async function acquireRealDb() {
     document.getElementById("login-logo").src = LOGO_DATA_URI;
+    await waitForFirebaseSdk();
     firebase.initializeApp(FIREBASE_CONFIG);
     var auth = firebase.auth();
     await waitForFirebaseSignIn(auth);
